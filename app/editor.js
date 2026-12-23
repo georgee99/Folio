@@ -1,0 +1,438 @@
+import {
+  createIcons,
+  FileText,
+  FolderOpen,
+  Download,
+  MousePointer2,
+  SquareDashedMousePointer,
+  Bold,
+  Italic,
+  Undo2,
+  Redo2,
+  Trash2,
+  LockKeyhole,
+  PencilLine,
+  ChevronLeft,
+  ChevronRight,
+  Minus,
+  Plus,
+  Maximize,
+} from "lucide";
+import * as pdfjs from "pdfjs-dist";
+import { PDFDocument, degrees } from "pdf-lib";
+pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+export function mount() {
+  const controller = new AbortController();
+  createIcons({
+    icons: {
+      FileText,
+      FolderOpen,
+      Download,
+      MousePointer2,
+      SquareDashedMousePointer,
+      Bold,
+      Italic,
+      Undo2,
+      Redo2,
+      Trash2,
+      LockKeyhole,
+      PencilLine,
+      ChevronLeft,
+      ChevronRight,
+      Minus,
+      Plus,
+      Maximize,
+    },
+  });
+  const $ = (id) => document.getElementById(id),
+    paper = $("paper"),
+    panes = [...document.querySelectorAll("article")];
+  let doc,
+    bytes,
+    num = 1,
+    zoom = 1,
+    scale,
+    view,
+    boxes = [],
+    past = [],
+    future = [],
+    selected,
+    drawing = true,
+    revision = 0;
+  let style = {
+    font: "Arial",
+    size: 14,
+    color: "#18242e",
+    bold: false,
+    italic: false,
+  };
+  const clamp = (x, min, max) => Math.max(min, Math.min(max, x));
+  for (const pane of panes)
+    pane.onscroll = () => {
+      const other = panes.find((p) => p !== pane);
+      other.scrollTo(pane.scrollLeft, pane.scrollTop);
+    };
+  async function load(data, name) {
+    try {
+      const pdf = await pdfjs.getDocument({
+        data: data.slice(0),
+        isEvalSupported: false,
+        password: "",
+      }).promise;
+      doc = pdf;
+      bytes = data;
+      num = zoom = 1;
+      boxes = [];
+      past = [];
+      future = [];
+      $("name").textContent = name;
+      await render();
+    } catch (e) {
+      console.error(e);
+      alert("Could not read this PDF. Try an unlocked PDF.");
+    }
+  }
+  $("open").onclick = () => $("file").click();
+  $("file").onchange = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (
+      f &&
+      (!boxes.length || confirm("Replace this PDF and discard unsaved edits?"))
+    )
+      load(await f.arrayBuffer(), f.name);
+  };
+  async function render() {
+    const id = ++revision;
+    selected = null;
+    view = null;
+    refresh();
+    const page = await doc.getPage(num);
+    const v = page.getViewport({ scale: 1 }),
+      canvas = document.createElement("canvas");
+    const big = page.getViewport({
+      scale: Math.min(3, 4000 / Math.max(v.width, v.height)),
+    });
+    canvas.width = big.width;
+    canvas.height = big.height;
+    await page.render({ canvasContext: canvas.getContext("2d"), viewport: big })
+      .promise;
+    if (id !== revision) return;
+    view = v;
+    panes.forEach((p) => {
+      const c = p.querySelector("canvas");
+      c.width = canvas.width;
+      c.height = canvas.height;
+      c.getContext("2d").drawImage(canvas, 0, 0);
+      p.scrollTo(0, 0);
+    });
+    layout();
+  }
+  function layout() {
+    if (!view) return;
+    const w =
+      (panes[0].clientWidth -
+        2 * parseFloat(getComputedStyle(panes[0]).paddingLeft)) *
+      zoom;
+    scale = w / view.width;
+    panes.forEach((p) => (p.firstElementChild.style.width = w + "px"));
+    $("zoom").textContent = Math.round(zoom * 100) + "%";
+    refresh();
+  }
+  window.addEventListener("resize", layout, { signal: controller.signal });
+  for (const [id, n] of Object.entries({ minus: -0.25, plus: 0.25, fit: 0 }))
+    $(id).onclick = () => {
+      zoom = n ? clamp(zoom + n, 0.5, 4) : 1;
+      layout();
+    };
+  $("prev").onclick = () => {
+    num--;
+    render();
+  };
+  $("next").onclick = () => {
+    num++;
+    render();
+  };
+  function remember() {
+    past.push(structuredClone(boxes));
+    future = [];
+    if (past.length > 100) past.shift();
+  }
+  function restore(from, to) {
+    if (!from.length) return;
+    to.push(boxes);
+    boxes = from.pop();
+    selected = null;
+    refresh();
+  }
+  $("undo").onclick = () => restore(past, future);
+  $("redo").onclick = () => restore(future, past);
+  $("trash").onclick = () => {
+    if (selected) {
+      remember();
+      boxes = boxes.filter((b) => b !== selected);
+      selected = null;
+      refresh();
+    }
+  };
+  function controls() {
+    for (const k of ["font", "size", "color"]) $(k).value = style[k];
+    for (const k of ["bold", "italic"])
+      $(k).classList.toggle("active", style[k]);
+    $("undo").disabled = !past.length;
+    $("redo").disabled = !future.length;
+    $("trash").disabled = !selected;
+    $("prev").disabled = num <= 1;
+    $("next").disabled = num >= doc.numPages;
+    $("page").textContent = num + " / " + doc.numPages;
+    $("minus").disabled = zoom <= 0.5;
+    $("plus").disabled = zoom >= 4;
+  }
+  for (const k of Object.keys(style)) {
+    const toggle = typeof style[k] === "boolean";
+    $(k)[toggle ? "onclick" : "onchange"] = () => {
+      style[k] = toggle
+        ? !style[k]
+        : k === "size"
+          ? clamp(+$(k).value, 5, 200)
+          : $(k).value;
+      if (selected) {
+        remember();
+        selected[k] = style[k];
+      }
+      refresh();
+    };
+  }
+  function mode(on) {
+    drawing = on;
+    $("draw").classList.toggle("active", on);
+    $("select").classList.toggle("active", !on);
+    paper.style.cursor = on ? "crosshair" : "default";
+    selected = null;
+    refresh();
+  }
+  $("draw").onclick = () => mode(true);
+  $("select").onclick = () => mode(false);
+  const font = (b, s) =>
+    (b.italic ? "italic " : "") +
+    (b.bold ? "bold " : "") +
+    b.size * s +
+    "px/" +
+    b.size * s * 1.15 +
+    'px "' +
+    b.font +
+    '"';
+  function choose(b) {
+    selected = b;
+    for (const k in style) style[k] = b[k];
+    controls();
+  }
+  function refresh(focus = false) {
+    paper.querySelectorAll(".box").forEach((el) => el.remove());
+    if (!doc) return;
+    controls();
+    if (!view) return;
+    boxes
+      .filter((b) => b.page === num)
+      .forEach((b) => {
+        const el = document.createElement("div"),
+          a = document.createElement("textarea");
+        el.className = "box" + (selected === b ? " chosen" : "");
+        el.style.cssText =
+          "left:" +
+          b.x * scale +
+          "px;top:" +
+          b.y * scale +
+          "px;width:" +
+          b.w * scale +
+          "px;height:" +
+          b.h * scale +
+          "px";
+        el.box = b;
+        a.value = b.text;
+        a.wrap = "off";
+        a.spellcheck = false;
+        a.setAttribute("aria-label", "Replacement text");
+        a.style.font = font(b, scale);
+        a.style.color = b.color;
+        a.oninput = () => {
+          remember();
+          b.text = a.value;
+          controls();
+        };
+        a.onblur = () => a.scrollTo(0, 0);
+        el.append(a);
+        paper.append(el);
+        if (b === selected) {
+          el.insertAdjacentHTML(
+            "beforeend",
+            '<em title="Move">⠿</em><b title="Resize"></b>',
+          );
+          if (focus) a.focus({ preventScroll: true });
+        }
+      });
+  }
+  function point(e) {
+    const r = paper.getBoundingClientRect();
+    return [
+      clamp((e.clientX - r.left) / scale, 0, view.width),
+      clamp((e.clientY - r.top) / scale, 0, view.height),
+    ];
+  }
+  paper.onpointerdown = (e) => {
+    if (!view || e.button !== 0) return;
+    const el = e.target.closest(".box"),
+      b = el?.box;
+    if (b && b === selected && e.target.tagName === "TEXTAREA") return;
+    e.preventDefault();
+    if (!b && !drawing) {
+      selected = null;
+      refresh();
+      return;
+    }
+    const [x, y] = point(e),
+      old = { ...b },
+      resize = e.target.tagName === "B";
+    let changed = false;
+    if (b) choose(b);
+    else selected = null;
+    refresh();
+    paper.setPointerCapture(e.pointerId);
+    paper.onpointermove = (m) => {
+      const [u, v] = point(m),
+        dx = u - x,
+        dy = v - y;
+      if (!changed) {
+        if (Math.hypot(dx, dy) * scale < 3) return;
+        remember();
+        changed = true;
+        if (!b) {
+          selected = { ...style, page: num, text: "" };
+          boxes.push(selected);
+        }
+      }
+      if (!b)
+        Object.assign(selected, {
+          x: Math.min(x, u),
+          y: Math.min(y, v),
+          w: Math.abs(dx),
+          h: Math.abs(dy),
+        });
+      else if (resize) {
+        b.w = clamp(old.w + dx, 4, view.width - b.x);
+        b.h = clamp(old.h + dy, 4, view.height - b.y);
+      } else {
+        b.x = clamp(old.x + dx, 0, view.width - b.w);
+        b.y = clamp(old.y + dy, 0, view.height - b.h);
+      }
+      refresh();
+    };
+    paper.onpointerup = paper.onpointercancel = () => {
+      paper.onpointermove = paper.onpointerup = paper.onpointercancel = null;
+      if (!b && !changed) {
+        remember();
+        selected = {
+          ...style,
+          page: num,
+          text: "",
+          x,
+          y,
+          w: 150,
+          h: style.size * 1.4,
+        };
+        boxes.push(selected);
+      }
+      if (!b) {
+        const s = selected;
+        s.w = Math.min(view.width, Math.max(10, s.w));
+        s.h = Math.min(view.height, Math.max(5, s.h));
+        s.x = Math.min(s.x, view.width - s.w);
+        s.y = Math.min(s.y, view.height - s.h);
+      }
+      refresh(!changed || !b);
+    };
+  };
+  document.addEventListener(
+    "pointerdown",
+    (e) => {
+      if (selected && !e.target.closest("#paper,nav")) {
+        selected = null;
+        refresh();
+      }
+    },
+    { signal: controller.signal },
+  );
+  const keyHandler = (e) => {
+    if (e.key === "Escape") {
+      selected = null;
+      refresh();
+    }
+    if (e.target.tagName === "INPUT") return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+      e.preventDefault();
+      $(e.shiftKey ? "redo" : "undo").click();
+    }
+    if (e.key === "Delete" && e.target.tagName !== "TEXTAREA")
+      $("trash").click();
+  };
+  $("save").onclick = async () => {
+    const btn = $("save");
+    btn.disabled = true;
+    try {
+      const edits = structuredClone(boxes),
+        source = doc,
+        name = $("name").textContent;
+      const pdf = await PDFDocument.load(bytes);
+      for (const b of edits) {
+        const page = pdf.getPage(b.page - 1),
+          v = (await source.getPage(b.page)).getViewport({ scale: 1 });
+        const [x, y] = v.convertToPdfPoint(b.x, b.y + b.h);
+        const canvas = document.createElement("canvas"),
+          s = Math.min(4, 4096 / Math.max(b.w, b.h));
+        canvas.width = Math.ceil(b.w * s);
+        canvas.height = Math.ceil(b.h * s);
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = b.color;
+        ctx.font = font(b, s);
+        b.text
+          .split("\n")
+          .forEach((line, i) =>
+            ctx.fillText(line, 0, (0.92 + i * 1.15) * b.size * s),
+          );
+        page.drawImage(await pdf.embedPng(canvas.toDataURL()), {
+          x,
+          y,
+          width: b.w,
+          height: b.h,
+          rotate: degrees(v.rotation),
+        });
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(
+        new Blob([await pdf.save()], { type: "application/pdf" }),
+      );
+      a.download = name.replace(/\.pdf$/i, "") + "-edited.pdf";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+    } catch (e) {
+      console.error(e);
+      alert("Export failed. Check that the PDF is unlocked.");
+    } finally {
+      btn.disabled = false;
+    }
+  };
+  window.addEventListener("keydown", keyHandler, { signal: controller.signal });
+  const sample = "Dolomites Itinerary.pdf";
+  fetch("/" + sample)
+    .then((r) => r.arrayBuffer())
+    .then((data) => {
+      if (!controller.signal.aborted && !doc) load(data, sample);
+    });
+  return () => {
+    revision++;
+    controller.abort();
+    doc?.destroy();
+  };
+}
