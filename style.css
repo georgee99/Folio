@@ -246,37 +246,249 @@ textarea {
   padding: 0 5px;
   font: 15px Arial;
 }
-@media (max-width: 730px) {
-  header {
-    flex-wrap: wrap;
-    padding: 9px;
-  }
-  #doc {
-    order: 4;
-    width: 100%;
+#views,
+.compact {
+  display: none;
+}
+.box {
+  touch-action: none;
+}
+@media (pointer: coarse) {
+  button {
+    min-width: 42px;
+    min-height: 44px;
     justify-content: center;
+  }
+  input,
+  select {
+    font-size: 16px;
+    height: 44px;
+  }
+  .chosen em,
+  .chosen b {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    touch-action: none;
+  }
+  .chosen em {
+    top: -31px;
+    font-size: 20px;
+  }
+  .chosen b {
+    right: -19px;
+    bottom: -19px;
+    background: #087968;
+    border: 3px solid white;
+  }
+  .chosen b:after {
+    content: "↘";
+    color: white;
+  }
+  .chosen em:before,
+  .chosen b:before {
+    content: "";
+    position: absolute;
+    inset: -7px;
+  }
+}
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+  body {
+    overflow: hidden;
+  }
+  header {
+    padding: 8px 12px;
+    gap: 6px;
   }
   strong {
     margin-right: auto;
+    font-size: 21px;
+    gap: 5px;
   }
-  nav {
-    flex-wrap: wrap;
-    padding: 4px;
+  strong svg {
+    width: 26px;
+  }
+  #doc,
+  h3,
+  nav hr {
+    display: none;
   }
   #open,
   #save {
-    padding: 0 7px;
-    font-size: 12px;
+    padding: 0 10px;
+    font-size: 13px;
+    gap: 6px;
   }
-  article {
-    padding-inline: 2%;
+  nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr 1fr 1fr;
+    gap: 3px;
+    padding: 4px max(8px, calc((100% - 460px) / 2));
   }
-  footer {
-    bottom: 8px;
-    gap: 0;
+  nav button,
+  #color,
+  #size,
+  #font {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    justify-content: center;
+    height: 42px;
+  }
+  #font,
+  #size {
+    padding: 0 6px;
+  }
+  #font,
+  #draw {
+    grid-column: span 2;
+  }
+  #draw {
+    padding: 0 4px;
+    gap: 5px;
+  }
+  #color {
+    padding: 5px 10px;
+  }
+  #select,
+  #draw,
+  #undo,
+  #redo,
+  #trash {
+    grid-row: 1;
+  }
+  #views {
+    display: flex;
+    margin: 8px auto;
+    width: min(94%, 440px);
+    background: #e0e5e9;
+    border-radius: 10px;
     padding: 3px;
   }
-  hr {
-    margin: 0 3px;
+  #views button {
+    flex: 1;
+    background: transparent;
+    color: #52616a;
+    justify-content: center;
+    min-height: 38px;
+  }
+  #views [aria-pressed="true"] {
+    background: white;
+    color: #006958;
+    box-shadow: 0 1px 4px #172b361a;
+  }
+  main {
+    display: grid;
+    grid-template: 100% / 100%;
+    overflow: hidden;
+  }
+  section {
+    width: 100%;
+    grid-area: 1/1;
+    min-height: 0;
+  }
+  section + section {
+    border: 0;
+  }
+  main:not(.show-original) section:first-child,
+  .show-original section:last-child {
+    visibility: hidden;
+  }
+  article {
+    padding: 4px 3% 36px;
+    overscroll-behavior: contain;
+  }
+  footer {
+    position: static;
+    transform: none;
+    box-shadow: 0 -1px 5px #12263812;
+    border-radius: 0;
+    padding: 4px 4px max(4px, env(safe-area-inset-bottom));
+    gap: 0;
+  }
+  footer hr {
+    margin: 0 4px;
+  }
+  footer button {
+    min-width: 0;
+    width: 13%;
+    max-width: 52px;
+    justify-content: center;
+  }
+  footer span {
+    min-width: 46px;
+    font-size: 13px;
+  }
+  @media (min-width: 410px) {
+    .compact {
+      display: inline;
+    }
+    #select {
+      gap: 3px;
+    }
+  }
+  @media (max-width: 365px) {
+    #open svg,
+    #save svg {
+      display: none;
+    }
+    #draw {
+      font-size: 12px;
+    }
+  }
+  @media (max-height: 500px) and (min-width: 600px) {
+    header {
+      padding: 3px 10px;
+    }
+    #views {
+      position: absolute;
+      top: 0;
+      left: 19%;
+      width: 34%;
+      margin: 3px;
+    }
+    nav {
+      display: flex;
+      padding: 3px 8px;
+    }
+    #font,
+    #draw {
+      min-width: 105px;
+    }
+    .compact {
+      display: none;
+    }
+  }
+}
+#select .lucide-hand {
+  display: none;
+}
+@media (pointer: coarse) {
+  #select .lucide-hand {
+    display: block;
+  }
+  #select .lucide-mouse-pointer-2 {
+    display: none;
+  }
+  .box {
+    overflow: clip;
+    overflow-clip-margin: 42px;
+  }
+}
+@media (max-height: 500px) and (min-width: 600px) and (max-width: 700px) {
+  #open svg,
+  #save svg {
+    display: none;
+  }
+  #views button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  #font,
+  #draw {
+    min-width: 95px;
   }
 }

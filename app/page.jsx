@@ -37,6 +37,8 @@ export default function Editor() {
       <nav>
         <button id="select" title="Select and move">
           <i data-lucide="mouse-pointer-2"></i>
+          <i data-lucide="hand"></i>
+          <span className="compact">Pan</span>
         </button>
         <button id="draw" className="active">
           <i data-lucide="square-dashed-mouse-pointer"></i>Text box
@@ -78,6 +80,16 @@ export default function Editor() {
           <i data-lucide="trash-2"></i>
         </button>
       </nav>
+      <div id="views" role="group" aria-label="Document view">
+        <button id="original" aria-pressed="false">
+          <i data-lucide="lock-keyhole" />
+          Original
+        </button>
+        <button id="edited" aria-pressed="true">
+          <i data-lucide="pencil-line" />
+          Edited
+        </button>
+      </div>
       <main>
         <section>
           <h3>

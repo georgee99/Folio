@@ -4,6 +4,7 @@ import {
   FolderOpen,
   Download,
   MousePointer2,
+  Hand,
   SquareDashedMousePointer,
   Bold,
   Italic,
@@ -29,6 +30,7 @@ export function mount() {
       FolderOpen,
       Download,
       MousePointer2,
+      Hand,
       SquareDashedMousePointer,
       Bold,
       Italic,
@@ -79,6 +81,7 @@ export function mount() {
         isEvalSupported: false,
         password: "",
       }).promise;
+      showOriginal(false);
       doc = pdf;
       bytes = data;
       num = zoom = 1;
@@ -139,7 +142,16 @@ export function mount() {
     $("zoom").textContent = Math.round(zoom * 100) + "%";
     refresh();
   }
-  window.addEventListener("resize", layout, { signal: controller.signal });
+  let width = window.innerWidth;
+  window.addEventListener(
+    "resize",
+    () => {
+      if (width === window.innerWidth) return;
+      width = window.innerWidth;
+      layout();
+    },
+    { signal: controller.signal },
+  );
   for (const [id, n] of Object.entries({ minus: -0.25, plus: 0.25, fit: 0 }))
     $(id).onclick = () => {
       zoom = n ? clamp(zoom + n, 0.5, 4) : 1;
@@ -203,15 +215,35 @@ export function mount() {
       refresh();
     };
   }
-  function mode(on) {
+  const compact = matchMedia(
+    "(max-width: 760px), (max-height: 500px) and (pointer: coarse)",
+  );
+  const touch = matchMedia("(pointer: coarse)");
+  function showOriginal(original) {
+    document.querySelector("main").classList.toggle("show-original", original);
+    $("original").setAttribute("aria-pressed", String(original));
+    $("edited").setAttribute("aria-pressed", String(!original));
+  }
+  $("original").onclick = () => showOriginal(true);
+  $("edited").onclick = () => showOriginal(false);
+  function mode(on, keepSelection = false) {
+    paper.style.touchAction = on ? "none" : "auto";
+    $("draw").setAttribute("aria-pressed", String(on));
+    $("select").setAttribute("aria-pressed", String(!on));
     drawing = on;
     $("draw").classList.toggle("active", on);
     $("select").classList.toggle("active", !on);
     paper.style.cursor = on ? "crosshair" : "default";
-    selected = null;
-    refresh();
+    if (!keepSelection) {
+      selected = null;
+      refresh();
+    }
   }
-  $("draw").onclick = () => mode(true);
+  if (compact.matches || touch.matches) mode(false, true);
+  $("draw").onclick = () => {
+    showOriginal(false);
+    mode(true);
+  };
   $("select").onclick = () => mode(false);
   const font = (b, s) =>
     (b.italic ? "italic " : "") +
@@ -253,7 +285,12 @@ export function mount() {
         a.wrap = "off";
         a.spellcheck = false;
         a.setAttribute("aria-label", "Replacement text");
-        a.style.font = font(b, scale);
+        // Keep the input at least 16px to avoid iOS zooming the whole page on focus.
+        const factor = touch.matches ? Math.max(1, 16 / (b.size * scale)) : 1;
+        a.style.font = font(b, scale * factor);
+        a.style.transformOrigin = "top left";
+        a.style.transform = "scale(" + 1 / factor + ")";
+        a.style.width = a.style.height = factor * 100 + "%";
         a.style.color = b.color;
         a.oninput = () => {
           remember();
@@ -268,7 +305,7 @@ export function mount() {
             "beforeend",
             '<em title="Move">⠿</em><b title="Resize"></b>',
           );
-          if (focus) a.focus({ preventScroll: true });
+          if (focus) a.focus({ preventScroll: !touch.matches });
         }
       });
   }
@@ -280,16 +317,16 @@ export function mount() {
     ];
   }
   paper.onpointerdown = (e) => {
-    if (!view || e.button !== 0) return;
+    if (!view || !e.isPrimary || e.button !== 0) return;
     const el = e.target.closest(".box"),
       b = el?.box;
     if (b && b === selected && e.target.tagName === "TEXTAREA") return;
-    e.preventDefault();
     if (!b && !drawing) {
       selected = null;
       refresh();
       return;
     }
+    e.preventDefault();
     const [x, y] = point(e),
       old = { ...b },
       resize = e.target.tagName === "B";
@@ -349,6 +386,8 @@ export function mount() {
         s.x = Math.min(s.x, view.width - s.w);
         s.y = Math.min(s.y, view.height - s.h);
       }
+      if (!b && (compact.matches || e.pointerType === "touch"))
+        mode(false, true);
       refresh(!changed || !b);
     };
   };
