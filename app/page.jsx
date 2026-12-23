@@ -63,12 +63,29 @@ export default function Editor() {
         <button id="italic" title="Italic">
           <i data-lucide="italic"></i>
         </button>
-        <input
-          id="color"
-          type="color"
-          defaultValue="#18242e"
-          title="Text color"
-        />
+        <button
+          id="palette"
+          popoverTarget="colours"
+          title="Text and box colours"
+          aria-label="Text and box colours"
+        >
+          <i data-lucide="palette" />
+        </button>
+        <div id="colours" popover="auto">
+          <label>
+            Text colour
+            <input id="color" type="color" defaultValue="#18242e" />
+          </label>
+          <label>
+            Box fill
+            <input id="fill" type="color" defaultValue="#ffffff" />
+          </label>
+          <button id="match" disabled>
+            <i data-lucide="pipette" />
+            Match background
+          </button>
+          <div id="feedback" role="status"></div>
+        </div>
         <hr />
         <button id="undo" title="Undo">
           <i data-lucide="undo-2"></i>
@@ -124,7 +141,17 @@ export default function Editor() {
         <button id="minus" title="Zoom out">
           <i data-lucide="minus"></i>
         </button>
-        <span id="zoom"></span>
+        <label className="zoomField">
+          <input
+            id="zoom"
+            aria-label="Zoom percentage"
+            title="Zoom (50–400%)"
+            defaultValue="100"
+            inputMode="numeric"
+            enterKeyHint="done"
+          />
+          %
+        </label>
         <button id="plus" title="Zoom in">
           <i data-lucide="plus"></i>
         </button>

@@ -492,3 +492,70 @@ textarea {
     min-width: 95px;
   }
 }
+.zoomField {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  background: #f3f5f7;
+  border: 1px solid #dce0e5;
+  border-radius: 7px;
+  padding: 0 6px 0 2px;
+  height: 34px;
+}
+#zoom {
+  width: 36px;
+  padding: 0;
+  text-align: right;
+  cursor: text;
+  background: transparent;
+  height: 100%;
+  font-variant-numeric: tabular-nums;
+}
+.zoomField:focus-within {
+  outline: 2px solid #087968;
+}
+#zoom:focus {
+  outline: none;
+}
+#palette {
+  justify-content: center;
+}
+#colours {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 12px;
+  width: 232px;
+  max-height: calc(100dvh - 16px);
+  background: white;
+  color: inherit;
+  border: 1px solid #dce0e5;
+  border-radius: 12px;
+  box-shadow: 0 8px 30px #19283224;
+}
+#colours label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-weight: 550;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+#colours input {
+  width: 54px;
+  height: 38px;
+  padding: 3px;
+  border: 1px solid #c8cfd6;
+}
+#match {
+  display: flex;
+  width: 100%;
+  justify-content: center;
+  background: #dbf3eb;
+  color: #006958;
+}
+#feedback:not(:empty) {
+  font-size: 13px;
+  margin-top: 10px;
+  color: #495865;
+}

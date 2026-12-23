@@ -1,3 +1,4 @@
+import { background } from "./background";
 import {
   createIcons,
   FileText,
@@ -8,6 +9,8 @@ import {
   SquareDashedMousePointer,
   Bold,
   Italic,
+  Palette,
+  Pipette,
   Undo2,
   Redo2,
   Trash2,
@@ -34,6 +37,8 @@ export function mount() {
       SquareDashedMousePointer,
       Bold,
       Italic,
+      Palette,
+      Pipette,
       Undo2,
       Redo2,
       Trash2,
@@ -65,6 +70,7 @@ export function mount() {
     font: "Arial",
     size: 14,
     color: "#18242e",
+    fill: "#ffffff",
     bold: false,
     italic: false,
   };
@@ -139,9 +145,55 @@ export function mount() {
       zoom;
     scale = w / view.width;
     panes.forEach((p) => (p.firstElementChild.style.width = w + "px"));
-    $("zoom").textContent = Math.round(zoom * 100) + "%";
+    $("zoom").value = Math.round(zoom * 100);
     refresh();
   }
+  const field = $("zoom");
+  field.onfocus = () => field.select();
+  field.onblur = () => {
+    const value = field.value.trim().replace(/%$/, "").trim();
+    if (/^\d+$/.test(value)) zoom = clamp(Number(value), 50, 400) / 100;
+    field.value = Math.round(zoom * 100);
+    layout();
+  };
+  field.onkeydown = (e) => {
+    if (e.key === "Escape" || e.key === "Enter") {
+      e.stopPropagation();
+      if (e.key === "Escape") field.value = Math.round(zoom * 100);
+      field.blur();
+    }
+  };
+  const panel = $("colours");
+  panel.ontoggle = () => {
+    if (!panel.matches(":popover-open")) return;
+    const rect = $("palette").getBoundingClientRect();
+    panel.style.left =
+      clamp(
+        rect.left + rect.width / 2 - panel.offsetWidth / 2,
+        8,
+        innerWidth - panel.offsetWidth - 8,
+      ) + "px";
+    panel.style.top =
+      Math.min(rect.bottom + 6, innerHeight - panel.offsetHeight - 8) + "px";
+    $("feedback").textContent = selected
+      ? ""
+      : "Select a box to match its background.";
+  };
+  $("match").onclick = () => {
+    if (!selected || !view) return;
+    const fill = background(panes[0].querySelector("canvas"), view, selected);
+    if (!fill) {
+      $("feedback").textContent =
+        "No clear background colour. Choose a fill manually.";
+      return;
+    }
+    if (selected.fill !== fill) {
+      remember();
+      selected.fill = style.fill = fill;
+      refresh();
+    }
+    $("feedback").textContent = "Matched " + fill.toUpperCase();
+  };
   let width = window.innerWidth;
   window.addEventListener(
     "resize",
@@ -188,12 +240,12 @@ export function mount() {
     }
   };
   function controls() {
-    for (const k of ["font", "size", "color"]) $(k).value = style[k];
+    for (const k of ["font", "size", "color", "fill"]) $(k).value = style[k];
     for (const k of ["bold", "italic"])
       $(k).classList.toggle("active", style[k]);
     $("undo").disabled = !past.length;
     $("redo").disabled = !future.length;
-    $("trash").disabled = !selected;
+    $("trash").disabled = $("match").disabled = !selected;
     $("prev").disabled = num <= 1;
     $("next").disabled = num >= doc.numPages;
     $("page").textContent = num + " / " + doc.numPages;
@@ -203,6 +255,7 @@ export function mount() {
   for (const k of Object.keys(style)) {
     const toggle = typeof style[k] === "boolean";
     $(k)[toggle ? "onclick" : "onchange"] = () => {
+      $("feedback").textContent = "";
       style[k] = toggle
         ? !style[k]
         : k === "size"
@@ -292,6 +345,7 @@ export function mount() {
         a.style.transform = "scale(" + 1 / factor + ")";
         a.style.width = a.style.height = factor * 100 + "%";
         a.style.color = b.color;
+        a.style.backgroundColor = el.style.backgroundColor = b.fill;
         a.oninput = () => {
           remember();
           b.text = a.value;
@@ -394,7 +448,7 @@ export function mount() {
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (selected && !e.target.closest("#paper,nav")) {
+      if (selected && !e.target.closest("#paper,nav,footer")) {
         selected = null;
         refresh();
       }
@@ -402,7 +456,7 @@ export function mount() {
     { signal: controller.signal },
   );
   const keyHandler = (e) => {
-    if (e.key === "Escape") {
+    if (e.key === "Escape" && !$("colours").matches(":popover-open")) {
       selected = null;
       refresh();
     }
@@ -431,7 +485,7 @@ export function mount() {
         canvas.width = Math.ceil(b.w * s);
         canvas.height = Math.ceil(b.h * s);
         const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "white";
+        ctx.fillStyle = b.fill;
         ctx.fillRect(0, 0, canvas.width, canvas.height);
         ctx.fillStyle = b.color;
         ctx.font = font(b, s);
