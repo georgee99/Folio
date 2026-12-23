@@ -177,11 +177,11 @@ export function mount() {
       ? ""
       : "Select a box to match its background.";
   };
-  $("match").onclick = () => {
+  function matchBackground(status) {
     if (!selected || !view) return;
     const fill = background(panes[0].querySelector("canvas"), view, selected);
     if (!fill) {
-      $("feedback").textContent =
+      status.textContent =
         "No clear background colour. Choose a fill manually.";
       return;
     }
@@ -190,7 +190,27 @@ export function mount() {
       selected.fill = style.fill = fill;
       refresh();
     }
-    $("feedback").textContent = "Matched " + fill.toUpperCase();
+    status.textContent = "Matched " + fill.toUpperCase();
+  }
+  $("match").onclick = () => matchBackground($("feedback"));
+  // A quick tap after a drag may not generate a compatibility click.
+  $("quickMatch").onpointerup = (e) => {
+    if (e.pointerType === "touch" && e.isPrimary)
+      matchBackground($("boxStatus"));
+  };
+  $("quickMatch").onclick = (e) => {
+    if (e.pointerType !== "touch") matchBackground($("boxStatus"));
+  };
+  function editText() {
+    const input = paper.querySelector(".chosen textarea");
+    if (!input) return;
+    input.readOnly = false;
+    input.focus();
+  }
+  $("editText").onclick = editText;
+  $("doneBox").onclick = () => {
+    selected = null;
+    refresh();
   };
   let width = window.innerWidth;
   window.addEventListener(
@@ -311,6 +331,7 @@ export function mount() {
     controls();
   }
   function refresh(focus = false) {
+    $("boxStatus").textContent = "";
     paper.querySelectorAll(".box").forEach((el) => el.remove());
     if (!doc) return;
     controls();
@@ -333,6 +354,8 @@ export function mount() {
           "px";
         el.box = b;
         a.value = b.text;
+        // A touch selection must not bring up the keyboard or shift Safari's viewport.
+        a.readOnly = touch.matches;
         a.wrap = "off";
         a.spellcheck = false;
         a.setAttribute("aria-label", "Replacement text");
@@ -349,7 +372,10 @@ export function mount() {
           b.text = a.value;
           controls();
         };
-        a.onblur = () => a.scrollTo(0, 0);
+        a.onblur = () => {
+          a.scrollTo(0, 0);
+          a.readOnly = touch.matches;
+        };
         el.append(a);
         paper.append(el);
         if (b === selected) {
@@ -372,7 +398,10 @@ export function mount() {
     if (!view || !e.isPrimary || e.button !== 0) return;
     const el = e.target.closest(".box"),
       b = el?.box;
-    if (b && b === selected && e.target.tagName === "TEXTAREA") return;
+    if (b && b === selected && e.target.tagName === "TEXTAREA") {
+      if (e.target.readOnly) editText();
+      return;
+    }
     if (!b && !drawing) {
       selected = null;
       refresh();
@@ -440,13 +469,26 @@ export function mount() {
       }
       if (!b && (compact.matches || e.pointerType === "touch"))
         mode(false, true);
-      refresh(!changed || !b);
+      refresh(!touch.matches && e.pointerType !== "touch" && (!changed || !b));
+      if (touch.matches && selected)
+        paper
+          .querySelector(".chosen")
+          ?.scrollIntoView({ block: "nearest", inline: "nearest" });
     };
   };
   document.addEventListener(
     "pointerdown",
     (e) => {
-      if (selected && !e.target.closest("#paper,nav,footer")) {
+      // Selecting a box replaces its textarea before this event bubbles.
+      // The original event path still includes the paper after that replacement.
+      if (
+        selected &&
+        !e
+          .composedPath()
+          .some((node) =>
+            node.matches?.("#paper,nav,footer,#boxActions,#colours"),
+          )
+      ) {
         selected = null;
         refresh();
       }

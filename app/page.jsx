@@ -135,6 +135,15 @@ export default function Editor() {
           </article>
         </section>
       </main>
+      <div id="boxActions" role="group" aria-label="Selected text box">
+        <button id="editText">Edit text</button>
+        <button id="quickMatch">
+          <i data-lucide="pipette" />
+          Match background
+        </button>
+        <button id="doneBox">Done</button>
+        <div id="boxStatus" role="status"></div>
+      </div>
       <footer>
         <button id="prev" title="Previous page">
           <i data-lucide="chevron-left"></i>

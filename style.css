@@ -559,3 +559,48 @@ textarea {
   margin-top: 10px;
   color: #495865;
 }
+#boxActions {
+  display: none;
+}
+@media (pointer: coarse) {
+  main:has(.chosen) + #boxActions {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 6px 4px;
+    background: white;
+    border-top: 1px solid #dce0e5;
+  }
+  #boxActions button {
+    padding: 0 9px;
+    touch-action: manipulation;
+    color: #006958;
+  }
+  #quickMatch {
+    background: #dbf3eb;
+  }
+  #boxStatus:not(:empty) {
+    width: 100%;
+    text-align: center;
+    font-size: 13px;
+  }
+  .chosen {
+    scroll-margin: 32px;
+  }
+  @media (max-width: 365px) {
+    #boxActions button {
+      font-size: 13px;
+      padding: 0 6px;
+    }
+    #quickMatch svg {
+      display: none;
+    }
+  }
+  @media (min-width: 761px) and (min-height: 501px) {
+    #boxActions {
+      margin-bottom: 80px;
+    }
+  }
+}
