@@ -23,7 +23,7 @@ import {
   Maximize,
 } from "lucide";
 import * as pdfjs from "pdfjs-dist";
-import { PDFDocument, degrees } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
 pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 export function mount() {
   const controller = new AbortController();
@@ -55,7 +55,6 @@ export function mount() {
     paper = $("paper"),
     panes = [...document.querySelectorAll("article")];
   let doc,
-    bytes,
     num = 1,
     zoom = 1,
     scale,
@@ -83,13 +82,12 @@ export function mount() {
   async function load(data, name) {
     try {
       const pdf = await pdfjs.getDocument({
-        data: data.slice(0),
+        data,
         isEvalSupported: false,
         password: "",
       }).promise;
       showOriginal(false);
       doc = pdf;
-      bytes = data;
       num = zoom = 1;
       boxes = [];
       past = [];
@@ -470,37 +468,61 @@ export function mount() {
   };
   $("save").onclick = async () => {
     const btn = $("save");
+    if (!doc) return;
     btn.disabled = true;
+    $("open").disabled = true;
     try {
       const edits = structuredClone(boxes),
         source = doc,
         name = $("name").textContent;
-      const pdf = await PDFDocument.load(bytes);
-      for (const b of edits) {
-        const page = pdf.getPage(b.page - 1),
-          v = (await source.getPage(b.page)).getViewport({ scale: 1 });
-        const [x, y] = v.convertToPdfPoint(b.x, b.y + b.h);
-        const canvas = document.createElement("canvas"),
-          s = Math.min(4, 4096 / Math.max(b.w, b.h));
-        canvas.width = Math.ceil(b.w * s);
-        canvas.height = Math.ceil(b.h * s);
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = b.fill;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = b.color;
-        ctx.font = font(b, s);
-        b.text
-          .split("\n")
-          .forEach((line, i) =>
-            ctx.fillText(line, 0, (0.92 + i * 1.15) * b.size * s),
-          );
-        page.drawImage(await pdf.embedPng(canvas.toDataURL()), {
-          x,
-          y,
-          width: b.w,
-          height: b.h,
-          rotate: degrees(v.rotation),
+      // Start empty. Never copy source streams, OCR layers, forms, or attachments.
+      const pdf = await PDFDocument.create();
+      const canvas = document.createElement("canvas");
+      for (let n = 1; n <= source.numPages; n++) {
+        $("saveLabel").textContent = "Saving " + n + "/" + source.numPages;
+        const original = await source.getPage(n);
+        const { width, height } = original.getViewport({ scale: 1 });
+        const viewport = original.getViewport({
+          scale: Math.min(3, 4000 / Math.max(width, height)),
         });
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
+        const ctx = canvas.getContext("2d", { alpha: false });
+        await original.render({ canvasContext: ctx, viewport }).promise;
+        const sx = canvas.width / width,
+          sy = canvas.height / height;
+        for (const b of edits) {
+          if (b.page !== n) continue;
+          // Round outward so partially covered edge pixels cannot bleed through.
+          const x = Math.floor(b.x * sx),
+            y = Math.floor(b.y * sy);
+          const w = Math.ceil((b.x + b.w) * sx) - x,
+            h = Math.ceil((b.y + b.h) * sy) - y;
+          ctx.save();
+          ctx.fillStyle = b.fill;
+          ctx.fillRect(x, y, w, h);
+          ctx.beginPath();
+          ctx.rect(x, y, w, h);
+          ctx.clip();
+          ctx.scale(sx, sy);
+          ctx.fillStyle = b.color;
+          ctx.font = font(b, 1);
+          b.text
+            .split("\n")
+            .forEach((line, i) =>
+              ctx.fillText(line, b.x, b.y + (0.92 + i * 1.15) * b.size),
+            );
+          ctx.restore();
+        }
+        // Encode only the final composited pixels, one image per page.
+        const image = await new Promise((resolve) =>
+          canvas.toBlob(resolve, "image/png"),
+        );
+        canvas.width = canvas.height = 0;
+        const png = await pdf.embedPng(await image.arrayBuffer());
+        const output = pdf.addPage([width, height]);
+        output.drawImage(png, { x: 0, y: 0, width, height });
+        await png.embed();
       }
       const a = document.createElement("a");
       a.href = URL.createObjectURL(
@@ -511,8 +533,10 @@ export function mount() {
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     } catch (e) {
       console.error(e);
-      alert("Export failed. Check that the PDF is unlocked.");
+      alert("Export failed. No PDF was saved. Try a smaller document.");
     } finally {
+      $("saveLabel").textContent = "Download PDF";
+      $("open").disabled = false;
       btn.disabled = false;
     }
   };

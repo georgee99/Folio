@@ -30,8 +30,14 @@ export default function Editor() {
           <i data-lucide="folder-open"></i>Open PDF
         </button>
         <input hidden id="file" type="file" accept="application/pdf" />
-        <button id="save">
-          <i data-lucide="download"></i>Download PDF
+        <button
+          id="save"
+          title="Save as an image-only PDF. Fully cover sensitive text before downloading."
+        >
+          <i data-lucide="download"></i>
+          <span id="saveLabel" aria-live="polite">
+            Download PDF
+          </span>
         </button>
       </header>
       <nav>
