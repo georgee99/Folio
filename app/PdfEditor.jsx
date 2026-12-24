@@ -33,13 +33,23 @@ export default function Editor() {
         <input hidden id="file" type="file" accept="application/pdf" />
         <button
           id="save"
-          title="Save as an image-only PDF. Fully cover sensitive text before downloading."
+          popoverTarget="downloads"
+          aria-label="Download PDF options"
         >
           <i data-lucide="download"></i>
           <span id="saveLabel" aria-live="polite">
             Download PDF
           </span>
         </button>
+        <div id="downloads" popover="auto">
+          <button id="standardDownload">
+            Download PDF<small>Flattened, image only</small>
+          </button>
+          <button id="ocrDownload">
+            Download PDF with OCR
+            <small>Search and copy English text · Slower</small>
+          </button>
+        </div>
         <button
           id="logout"
           title="Sign out"

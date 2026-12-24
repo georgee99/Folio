@@ -2,7 +2,7 @@
 
 Side-by-side PDF editing with the Next.js App Router. Open a PDF, drag a white text box over the edited page, type, and download a copy. Use the top handle to move a box and its lower right corner to resize it.
 
-PDF.js renders locally in your browser. Each download is a fresh image-only PDF. Folio paints opaque fills and replacement text onto each page before embedding its pixels. The original text layer, metadata, attachments, links and interactive forms are not copied. This also removes text selection, search and screen-reader text throughout the document. Files may grow. Fully cover sensitive information with a margin and inspect the downloaded pages before sharing. Visible content can still be read by OCR. Previously downloaded files are unchanged.
+PDF.js renders locally in your browser. Both export options start with a fresh flattened PDF. Folio paints opaque fills and replacement text onto each page before embedding its pixels. The original text layer, metadata, attachments, links and interactive forms are not copied. Download PDF produces an image-only document. Download PDF with OCR loads a self-hosted English Tesseract.js worker on demand and adds an invisible text layer derived solely from the final pixels. Review recognised text for errors. The worker is terminated after export. Files may grow. Fully cover sensitive information with a margin and inspect the downloaded pages before sharing. Visible content can still be read by OCR. Previously downloaded files are unchanged.
 
 ## Development
 

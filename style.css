@@ -808,3 +808,46 @@ textarea {
     padding-inline: 6px;
   }
 }
+#save::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#downloads {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(276px, 96vw);
+  background: white;
+  color: #202932;
+  padding: 6px;
+  border: 1px solid #dae1e5;
+  border-radius: 12px;
+  box-shadow: 0 8px 28px #132d3e25;
+}
+#downloads button {
+  display: block;
+  text-align: left;
+  width: 100%;
+  height: auto;
+  padding: 12px;
+  font-weight: 620;
+}
+#downloads small {
+  display: block;
+  margin-top: 5px;
+  color: #52616a;
+  font-weight: 400;
+}
+#downloads button:hover {
+  background: #e9f7f2;
+}
+@media (max-width: 350px) {
+  #save {
+    gap: 4px;
+    font-size: 12px;
+  }
+}

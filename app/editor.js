@@ -573,7 +573,19 @@ export function mount() {
     if (e.key === "Delete" && e.target.tagName !== "TEXTAREA")
       $("trash").click();
   };
-  $("save").onclick = async () => {
+  $("downloads").ontoggle = () => {
+    const menu = $("downloads");
+    if (!menu.matches(":popover-open")) return;
+    const rect = $("save").getBoundingClientRect();
+    menu.style.top = rect.bottom + 6 + "px";
+    menu.style.left = Math.max(6, rect.right - menu.offsetWidth) + "px";
+  };
+  $("standardDownload").onclick = () => exportPDF(false);
+  $("ocrDownload").onclick = () => exportPDF(true);
+  async function exportPDF(withOCR) {
+    $("downloads").hidePopover();
+    let ocr,
+      recognized = false;
     const btn = $("save");
     if (!doc) return;
     btn.disabled = true;
@@ -582,11 +594,17 @@ export function mount() {
       const edits = structuredClone(boxes),
         source = doc,
         name = $("name").textContent;
+      if (withOCR) {
+        $("saveLabel").textContent = "Loading OCR";
+        const { startOCR } = await import("./ocr");
+        ocr = await startOCR();
+      }
       // Start empty. Never copy source streams, OCR layers, forms, or attachments.
       const pdf = await PDFDocument.create();
       const canvas = document.createElement("canvas");
       for (let n = 1; n <= source.numPages; n++) {
-        $("saveLabel").textContent = "Saving " + n + "/" + source.numPages;
+        $("saveLabel").textContent =
+          (ocr ? "OCR " : "Saving ") + n + "/" + source.numPages;
         const original = await source.getPage(n);
         const { width, height } = original.getViewport({ scale: 1 });
         const viewport = original.getViewport({
@@ -637,7 +655,10 @@ export function mount() {
         const output = pdf.addPage([width, height]);
         output.drawImage(png, { x: 0, y: 0, width, height });
         await png.embed();
+        if (ocr && (await ocr.addLayer(pdf, output, image))) recognized = true;
       }
+      if (ocr && !recognized)
+        alert("No text was recognised. The PDF will contain images only.");
       const a = document.createElement("a");
       a.href = URL.createObjectURL(
         new Blob([await pdf.save()], { type: "application/pdf" }),
@@ -647,13 +668,18 @@ export function mount() {
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     } catch (e) {
       console.error(e);
-      alert("Export failed. No PDF was saved. Try a smaller document.");
+      alert(
+        withOCR
+          ? "OCR export failed. Try Download PDF for an image-only copy."
+          : "Export failed. No PDF was saved. Try a smaller document.",
+      );
     } finally {
+      ocr?.stop();
       $("saveLabel").textContent = "Download PDF";
       $("open").disabled = false;
       btn.disabled = false;
     }
-  };
+  }
   window.addEventListener("keydown", keyHandler, { signal: controller.signal });
   const sample = "Dolomites Itinerary.pdf";
   fetch("/" + sample)
