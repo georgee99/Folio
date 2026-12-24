@@ -1,3 +1,4 @@
+import { downloadName } from "./filename.mjs";
 import { setupSignature } from "./signature";
 import { background } from "./background";
 import {
@@ -641,7 +642,7 @@ export function mount() {
       a.href = URL.createObjectURL(
         new Blob([await pdf.save()], { type: "application/pdf" }),
       );
-      a.download = name.replace(/\.pdf$/i, "") + "-edited.pdf";
+      a.download = downloadName(name);
       a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     } catch (e) {
