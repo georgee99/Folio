@@ -72,6 +72,10 @@ export default function Editor() {
         <button id="draw" className="active">
           <i data-lucide="square-dashed-mouse-pointer"></i>Text box
         </button>
+        <button id="sign" title="Add signature" disabled>
+          <i data-lucide="signature" />
+          Sign
+        </button>
         <hr />
         <select id="font" title="Font">
           <option>Arial</option>
@@ -197,6 +201,52 @@ export default function Editor() {
           <i data-lucide="maximize"></i>
         </button>
       </footer>
+      <dialog id="signatureDialog" aria-labelledby="signatureTitle">
+        <h2 id="signatureTitle">Add signature</h2>
+        <div className="sigTabs">
+          <button id="byName">Type name</button>
+          <button id="byHand">Draw</button>
+        </div>
+        <div id="typedSign">
+          <input
+            id="signName"
+            aria-label="Your name"
+            placeholder="Your name"
+            autoComplete="off"
+            maxLength={100}
+          />
+          <select id="signFont" aria-label="Signature style">
+            <option>Allura</option>
+            <option>Great Vibes</option>
+            <option>Caveat</option>
+          </select>
+          <canvas
+            id="signPreview"
+            width="1440"
+            height="420"
+            aria-label="Signature preview"
+          />
+        </div>
+        <div id="drawnSign" hidden>
+          <canvas
+            id="signPad"
+            width="1440"
+            height="600"
+            aria-label="Draw your signature"
+          />
+          <div className="sigButtons">
+            <button id="undoStroke">Undo stroke</button>
+            <button id="clearSign">Clear</button>
+          </div>
+        </div>
+        <p>Drag the signature into place and use the corner to resize it.</p>
+        <div className="sigButtons">
+          <button id="cancelSign">Cancel</button>
+          <button id="addSign" disabled>
+            Add signature
+          </button>
+        </div>
+      </dialog>
     </>
   );
 }

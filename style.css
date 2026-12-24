@@ -672,3 +672,139 @@ textarea {
     display: none;
   }
 }
+.signature {
+  background: transparent;
+}
+.signature img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+#signatureDialog {
+  width: min(500px, 94vw);
+  padding: 22px;
+  max-height: 94dvh;
+  border: none;
+  border-radius: 18px;
+  color: #202932;
+  box-shadow: 0 14px 54px #10253130;
+}
+#signatureDialog::backdrop {
+  background: #10253166;
+}
+#signatureDialog h2 {
+  font-size: 21px;
+  margin: 0 0 16px;
+}
+#signatureDialog p {
+  font-size: 13px;
+  color: #53616c;
+  line-height: 1.5;
+}
+.sigTabs,
+.sigButtons {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
+.sigTabs {
+  padding: 4px;
+  border-radius: 10px;
+  background: #eff2f5;
+  margin-bottom: 16px;
+}
+.sigTabs button {
+  flex: 1;
+  justify-content: center;
+  background: transparent;
+}
+.sigTabs [aria-pressed="true"] {
+  background: white;
+  color: #087968;
+  box-shadow: 0 1px 4px #14233922;
+}
+#signName,
+#signFont {
+  border: 1px solid #ccd5db;
+  width: 100%;
+  height: 44px;
+  font-size: 16px;
+  margin-bottom: 10px;
+}
+#signName {
+  cursor: text;
+}
+#signatureDialog canvas {
+  border-radius: 9px;
+  background: #f8fafb;
+  outline: 1px dashed #a8b9c1;
+  margin: 6px 0;
+}
+#signPad {
+  touch-action: none;
+  cursor: crosshair;
+}
+#addSign {
+  color: white;
+  background: #087968;
+  padding-inline: 14px;
+}
+#boxActions button[hidden] {
+  display: none;
+}
+@media (max-width: 900px) {
+  nav hr {
+    margin: 0 2px;
+  }
+  #sign {
+    gap: 3px;
+  }
+  #sign svg {
+    display: none;
+  }
+}
+@media (max-width: 760px), (max-height: 500px) and (pointer: coarse) {
+  #draw {
+    grid-column: span 1;
+    font-size: 13px;
+  }
+  #draw svg {
+    display: none;
+  }
+  #sign {
+    grid-row: 1;
+    color: #087968;
+  }
+  #select .compact {
+    display: none;
+  }
+}
+@media (max-width: 390px) {
+  #draw {
+    font-size: 11px;
+    padding: 0;
+  }
+}
+@media (max-width: 760px) {
+  nav {
+    grid-template-columns: 1fr 1.45fr 1.1fr 1fr 1fr 1fr;
+  }
+  #draw {
+    padding: 0;
+    white-space: nowrap;
+  }
+}
+@media (min-width: 761px) and (max-width: 840px) {
+  nav {
+    padding-inline: 3px;
+    gap: 1px;
+  }
+  #font {
+    width: 90px;
+  }
+  #draw {
+    padding-inline: 6px;
+  }
+}

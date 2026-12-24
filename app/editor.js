@@ -1,3 +1,4 @@
+import { setupSignature } from "./signature";
 import { background } from "./background";
 import {
   createIcons,
@@ -11,6 +12,7 @@ import {
   Italic,
   Palette,
   Pipette,
+  Signature,
   Undo2,
   Redo2,
   Trash2,
@@ -39,6 +41,7 @@ export function mount() {
       Italic,
       Palette,
       Pipette,
+      Signature,
       Undo2,
       Redo2,
       Trash2,
@@ -257,7 +260,50 @@ export function mount() {
       refresh();
     }
   };
+  setupSignature($, ({ signature, ratio }) => {
+    if (!view) return;
+    showOriginal(false);
+    mode(false);
+    const page = paper.getBoundingClientRect(),
+      pane = panes[1].getBoundingClientRect();
+    const cx =
+      ((Math.max(page.left, pane.left) + Math.min(page.right, pane.right)) / 2 -
+        page.left) /
+      scale;
+    const cy =
+      ((Math.max(page.top, pane.top) + Math.min(page.bottom, pane.bottom)) / 2 -
+        page.top) /
+      scale;
+    const w = Math.min(
+        180,
+        view.width * 0.55,
+        (view.height * 0.3) / ratio,
+        (pane.width * 0.65) / scale,
+        (pane.height * 0.45) / (scale * ratio),
+      ),
+      h = w * ratio;
+    remember();
+    selected = {
+      page: num,
+      signature,
+      w,
+      h,
+      x: clamp(cx - w / 2, 0, view.width - w),
+      y: clamp(cy - h / 2, 0, view.height - h),
+    };
+    boxes.push(selected);
+    refresh();
+    paper
+      .querySelector(".chosen")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  });
   function controls() {
+    $("sign").disabled = !view;
+    const signing = Boolean(selected?.signature);
+    for (const k of [...Object.keys(style), "palette"]) $(k).disabled = signing;
+    $("quickMatch").hidden = $("editText").hidden = signing;
+    if (signing)
+      $("boxStatus").textContent = "Drag to move · Pull the corner to resize";
     for (const k of ["font", "size", "color", "fill"]) $(k).value = style[k];
     for (const k of ["bold", "italic"])
       $(k).classList.toggle("active", style[k]);
@@ -327,7 +373,7 @@ export function mount() {
     '"';
   function choose(b) {
     selected = b;
-    for (const k in style) style[k] = b[k];
+    if (!b.signature) for (const k in style) style[k] = b[k];
     controls();
   }
   function refresh(focus = false) {
@@ -353,37 +399,46 @@ export function mount() {
           b.h * scale +
           "px";
         el.box = b;
-        a.value = b.text;
-        // A touch selection must not bring up the keyboard or shift Safari's viewport.
-        a.readOnly = touch.matches;
-        a.wrap = "off";
-        a.spellcheck = false;
-        a.setAttribute("aria-label", "Replacement text");
-        // Keep the input at least 16px to avoid iOS zooming the whole page on focus.
-        const factor = touch.matches ? Math.max(1, 16 / (b.size * scale)) : 1;
-        a.style.font = font(b, scale * factor);
-        a.style.transformOrigin = "top left";
-        a.style.transform = "scale(" + 1 / factor + ")";
-        a.style.width = a.style.height = factor * 100 + "%";
-        a.style.color = b.color;
-        a.style.backgroundColor = el.style.backgroundColor = b.fill;
-        a.oninput = () => {
-          remember();
-          b.text = a.value;
-          controls();
-        };
-        a.onblur = () => {
-          a.scrollTo(0, 0);
+        if (b.signature) {
+          el.classList.add("signature");
+          const img = new Image();
+          img.alt = "Signature";
+          img.draggable = false;
+          img.src = b.signature;
+          el.append(img);
+        } else {
+          a.value = b.text;
+          // A touch selection must not bring up the keyboard or shift Safari's viewport.
           a.readOnly = touch.matches;
-        };
-        el.append(a);
+          a.wrap = "off";
+          a.spellcheck = false;
+          a.setAttribute("aria-label", "Replacement text");
+          // Keep the input at least 16px to avoid iOS zooming the whole page on focus.
+          const factor = touch.matches ? Math.max(1, 16 / (b.size * scale)) : 1;
+          a.style.font = font(b, scale * factor);
+          a.style.transformOrigin = "top left";
+          a.style.transform = "scale(" + 1 / factor + ")";
+          a.style.width = a.style.height = factor * 100 + "%";
+          a.style.color = b.color;
+          a.style.backgroundColor = el.style.backgroundColor = b.fill;
+          a.oninput = () => {
+            remember();
+            b.text = a.value;
+            controls();
+          };
+          a.onblur = () => {
+            a.scrollTo(0, 0);
+            a.readOnly = touch.matches;
+          };
+          el.append(a);
+        }
         paper.append(el);
         if (b === selected) {
           el.insertAdjacentHTML(
             "beforeend",
             '<em title="Move">⠿</em><b title="Resize"></b>',
           );
-          if (focus) a.focus({ preventScroll: !touch.matches });
+          if (focus && !b.signature) a.focus({ preventScroll: !touch.matches });
         }
       });
   }
@@ -436,7 +491,15 @@ export function mount() {
           w: Math.abs(dx),
           h: Math.abs(dy),
         });
-      else if (resize) {
+      else if (resize && b.signature) {
+        const factor = clamp(
+          1 + (dx * old.w + dy * old.h) / (old.w ** 2 + old.h ** 2),
+          12 / Math.max(old.w, old.h),
+          Math.min((view.width - b.x) / old.w, (view.height - b.y) / old.h),
+        );
+        b.w = old.w * factor;
+        b.h = old.h * factor;
+      } else if (resize) {
         b.w = clamp(old.w + dx, 4, view.width - b.x);
         b.h = clamp(old.h + dy, 4, view.height - b.y);
       } else {
@@ -496,6 +559,7 @@ export function mount() {
     { signal: controller.signal },
   );
   const keyHandler = (e) => {
+    if ($("signatureDialog").open) return;
     if (e.key === "Escape" && !$("colours").matches(":popover-open")) {
       selected = null;
       refresh();
@@ -535,6 +599,13 @@ export function mount() {
           sy = canvas.height / height;
         for (const b of edits) {
           if (b.page !== n) continue;
+          if (b.signature) {
+            const img = new Image();
+            img.src = b.signature;
+            await img.decode();
+            ctx.drawImage(img, b.x * sx, b.y * sy, b.w * sx, b.h * sy);
+            continue;
+          }
           // Round outward so partially covered edge pixels cannot bleed through.
           const x = Math.floor(b.x * sx),
             y = Math.floor(b.y * sy);

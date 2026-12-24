@@ -23,3 +23,7 @@ Set AUTH_GOOGLE_ID, AUTH_GOOGLE_SECRET, AUTH_SECRET (at least 32 random bytes) a
 Register https://folio-steel-ten.vercel.app/api/auth/callback/google as the Google web client callback. If changing domains, update next.config.mjs and Google together. For development use .env.local with the same four keys and NEXTAUTH_URL=http://localhost:3000, and register the equivalent local callback. Never commit secrets.
 
 The sample PDF and browser assets remain public. No user PDFs are sent to Google or the application server.
+
+## Signatures
+
+Choose Sign, then type a name and pick a handwriting style or draw on the pad. Add the signature to the current page, drag it into position and resize with the lower right handle. The signature is part of the flattened page image. This does not create a certificate-based digital signature. Signature data stays in browser memory during editing.
